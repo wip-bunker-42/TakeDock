@@ -22,8 +22,8 @@ function Assert-TransferDriverPin {
     param([Parameter(Mandatory)][string]$Executable)
     $root=Split-Path (Split-Path $Executable -Parent) -Parent
     $receipt=Get-Content -LiteralPath (Join-Path $root '.crates2.json') -Raw | ConvertFrom-Json -AsHashtable
-    $matching=@($receipt.installs.Keys | Where-Object {$_ -match '^tauri-driver 2\.1\.0 \(registry\+https://github\.com/rust-lang/crates\.io-index\)$'})
-    if($matching.Count -ne 1 -or [IO.Path]::GetFileName($Executable) -notin $receipt.installs[$matching[0]].bins){throw 'Pinned tauri-driver 2.1.0 Cargo receipt required.'}
+    $matching=@($receipt.installs.Keys | Where-Object {$_ -match '^tauri-driver 2\.2\.0 \(registry\+https://github\.com/rust-lang/crates\.io-index\)$'})
+    if($matching.Count -ne 1 -or [IO.Path]::GetFileName($Executable) -notin $receipt.installs[$matching[0]].bins){throw 'Pinned tauri-driver 2.2.0 Cargo receipt required.'}
 }
 function Get-TransferCompletedRun {
     param([object[]]$Events,[string]$Build,[string]$Sha256,[long]$Bytes,[string]$Kind,[int]$Pair,[int]$Order,[bool]$Warmup,[string]$Stage)

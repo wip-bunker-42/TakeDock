@@ -7,9 +7,9 @@ recording retries or verification waits to the capture dispatch path.
 
 ## Windows build
 
-Install Node 24.21.0, Rust 1.98.1 (including rustfmt/clippy), Visual Studio C++
+Install Node 26.15.1, Rust 1.101.0 (including rustfmt/clippy), Visual Studio C++
 Build Tools/Windows SDK, PowerShell 7, JDK 17 and the Android SDK. Install SDK
-`platforms;android-37.0`, `build-tools;36.0.0` and NDK `30.0.16248370`.
+`platforms;android-37.0`, `build-tools;37.0.0` and NDK `30.0.16248370`.
 Set `JAVA_HOME`, `ANDROID_HOME` and `ANDROID_NDK_HOME` appropriately.
 
 ```powershell
