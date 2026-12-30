@@ -1,3 +1,4 @@
+mod common;
 use std::{
     sync::{Arc, Mutex},
     time::{Duration, Instant},
@@ -47,10 +48,7 @@ struct Fixture {
 impl Fixture {
     fn new(size: usize) -> Self {
         let root = tempfile::tempdir().unwrap();
-        let adb = root
-            .path()
-            .join(if cfg!(windows) { "adb.exe" } else { "adb" });
-        std::fs::copy(env!("CARGO_BIN_EXE_takedock-adb-fixture"), &adb).unwrap();
+        let adb = common::install_fixture(root.path());
         std::fs::write(root.path().join("observer.apk"), b"fixture-apk").unwrap();
         std::fs::create_dir(root.path().join("videos")).unwrap();
         std::fs::create_dir(root.path().join("handoff")).unwrap();

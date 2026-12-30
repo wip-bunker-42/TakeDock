@@ -1,3 +1,4 @@
+mod common;
 use std::{
     sync::Arc,
     time::{Duration, Instant},
@@ -19,10 +20,7 @@ fn wait_until(mut predicate: impl FnMut() -> bool) {
 }
 fn fixture() -> (tempfile::TempDir, String) {
     let directory = tempfile::tempdir().unwrap();
-    let executable = directory
-        .path()
-        .join(if cfg!(windows) { "adb.exe" } else { "adb" });
-    std::fs::copy(env!("CARGO_BIN_EXE_takedock-adb-fixture"), &executable).unwrap();
+    let executable = common::install_fixture(directory.path());
     std::fs::write(directory.path().join("observer.apk"), b"fixture-apk").unwrap();
     (directory, executable.to_str().unwrap().into())
 }

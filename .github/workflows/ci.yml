@@ -39,7 +39,7 @@ jobs:
       - run: npm run check
       - run: npm run test:ui
       - run: npm run build
-      - run: node --test scripts/release-gate.test.mjs scripts/prepare-publication.test.mjs
+      - run: node --test scripts/release-gate.test.mjs scripts/prepare-publication.test.mjs tests/domutils/selectors.test.js
   observer:
     runs-on: ubuntu-24.04
     steps:
