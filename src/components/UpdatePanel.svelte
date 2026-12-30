@@ -28,8 +28,10 @@
   {#if update.status === 'available'}<button
       type="button"
       class="primary"
-      onclick={onInstall}>{t(language, 'installUpdate')}</button
-    >{/if}
+      onclick={onInstall}
+    >
+      {t(language, 'installUpdate')}
+    </button>{/if}
   {#if update.status === 'installing'}<p>
       {(update.bytes / 1048576).toFixed(1)} MB{update.total
         ? ` / ${(update.total / 1048576).toFixed(1)} MB`

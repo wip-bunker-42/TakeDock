@@ -295,8 +295,7 @@ const ar: Record<keyof typeof en, string> = {
   discard_capture_changed: 'ألغى إجراء تسجيل آخر الحذف المعلّق.',
   discard_observation_lost:
     'تعذر التأكد من حالة الكاميرا. لن يستمر الحذف المعلّق.',
-  discard_start_unconfirmed:
-    'لم يتأكد بدء التسجيل. لن تُحذف المحاولة تلقائيًا.',
+  discard_start_unconfirmed: 'لم يتأكد بدء التسجيل. لن تُحذف المحاولة تلقائيًا.',
   discard_stop_unconfirmed:
     'لم يتأكد توقف التسجيل. راجع الهاتف؛ أُلغي الحذف التلقائي.',
   discard_source_changed:
@@ -313,8 +312,7 @@ const ar: Record<keyof typeof en, string> = {
     'ما زال إجراء تسجيل في انتظار التأكيد. راجع حالة التسجيل قبل المحاولة مجددًا.',
   discard_busy: 'ما زالت عملية حذف سابقة قيد الإنهاء.',
   discard_delete_failed: 'تعذر حذف المحاولة. راجع قائمة الفيديوهات.',
-  discard_permit_timeout:
-    'لم يصدر إذن الحذف في الوقت المحدد. لم يُحذف الفيديو.',
+  discard_permit_timeout: 'لم يصدر إذن الحذف في الوقت المحدد. لم يُحذف الفيديو.',
   discard_permit_failed: 'تعذر الحصول على إذن الحذف. لم يُحذف الفيديو.',
   discard_invalid_operation: 'طلب الحذف غير صالح. لم يُحذف الفيديو.',
   pause: 'إيقاف مؤقت',

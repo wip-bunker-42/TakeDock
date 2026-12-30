@@ -49,16 +49,17 @@
     <label for="language">{t(settings.language, 'language')}</label><select
       id="language"
       bind:value={draft.language}
-      ><option value="en">English</option><option value="ar">العربية</option
-      ></select
     >
+      <option value="en">English</option><option value="ar">العربية</option>
+    </select>
     <label for="adb-path">{t(settings.language, 'adbPath')}</label>
     <div class="input-row">
       <input id="adb-path" bind:value={draft.adb_path} dir="auto" /><button
         type="button"
         onclick={() => void pickAdb()}
-        >{t(settings.language, 'chooseAdb')}</button
       >
+        {t(settings.language, 'chooseAdb')}
+      </button>
     </div>
     <label class="check-label" for="ready-sound">
       <input
@@ -81,16 +82,17 @@
     <p id="ready-delay-help" class="hint">
       {t(settings.language, 'readyDelayHelp')}
     </p>
-    <label class="check-label"
-      ><input
+    <label class="check-label">
+      <input
         id="success-sound"
         type="checkbox"
         bind:checked={draft.success_sound}
-      />{t(settings.language, 'successSound')}</label
-    >
+      />{t(settings.language, 'successSound')}
+    </label>
     <p class="hint">{t(settings.language, 'failureSoundHelp')}</p>
-    <label for="verification">{t(settings.language, 'verification')}</label
-    ><input
+    <label for="verification">
+      {t(settings.language, 'verification')}
+    </label><input
       id="verification"
       type="number"
       bind:value={seconds}
@@ -100,11 +102,11 @@
       required
     />
     <div class="toolbar">
-      <button class="primary" type="submit"
-        >{t(settings.language, 'saveSettings')}</button
-      ><button type="button" onclick={onReconnect}
-        >{t(settings.language, 'reconnect')}</button
-      >
+      <button class="primary" type="submit">
+        {t(settings.language, 'saveSettings')}
+      </button><button type="button" onclick={onReconnect}>
+        {t(settings.language, 'reconnect')}
+      </button>
     </div>
   </form>
   <p class="hint">{t(settings.language, 'settingsHelp')}</p>

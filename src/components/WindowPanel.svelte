@@ -36,8 +36,10 @@
     <div class="toolbar">
       <button type="submit">{t(language, 'renameWindow')}</button><button
         type="button"
-        onclick={onNew}>{t(language, 'newWindow')}</button
+        onclick={onNew}
       >
+        {t(language, 'newWindow')}
+      </button>
     </div>
   </form>
   <p class="hint">{t(language, 'windowHelp')}</p>

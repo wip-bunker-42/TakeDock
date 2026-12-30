@@ -69,20 +69,24 @@
 </header>
 <nav class="navigation">
   <button
-    class:active={data.view === 'recording'}
+    class={{ active: data.view === 'recording' }}
     onclick={() => (data.view = 'recording')}
-    >{t(data.settings.language, 'recording')}</button
-  ><button
-    class:active={data.view === 'videos'}
+  >
+    {t(data.settings.language, 'recording')}
+  </button><button
+    class={{ active: data.view === 'videos' }}
     onclick={() => {
       data.view = 'videos';
       void app.refresh();
-    }}>{t(data.settings.language, 'videos')}</button
-  ><button
-    class:active={data.view === 'settings'}
-    onclick={() => (data.view = 'settings')}
-    >{t(data.settings.language, 'settings')}</button
+    }}
   >
+    {t(data.settings.language, 'videos')}
+  </button><button
+    class={{ active: data.view === 'settings' }}
+    onclick={() => (data.view = 'settings')}
+  >
+    {t(data.settings.language, 'settings')}
+  </button>
 </nav>
 <main>
   {#if data.view === 'recording'}<RecordingPanel
@@ -107,7 +111,8 @@
       onAdb={ipc.adb}
       onReconnect={app.reconnect}
       onError={app.fail}
-      ><WindowPanel
+    >
+      <WindowPanel
         name={data.windowName}
         language={data.settings.language}
         onRename={app.renameWindow}
@@ -117,8 +122,8 @@
         update={data.update}
         onCheck={app.checkUpdates}
         onInstall={app.installUpdate}
-      /></SettingsPanel
-    >{/if}
+      />
+    </SettingsPanel>{/if}
   {#if data.result}<section class="panel result-panel">
       <h2>{t(data.settings.language, 'result')}</h2>
       <p class="result-text">{t(data.settings.language, data.result)}</p>

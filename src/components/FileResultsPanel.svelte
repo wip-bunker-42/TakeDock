@@ -140,10 +140,10 @@
       data-operation-id={notice.key.operation_id}
     >
       {@render outcome(notice)}
-      <button onclick={(event) => void hide(notice, event.currentTarget)}
-        >{t(language, 'hideFileResult')} · {t(language, notice.kind)} ·
-        <bdi>{notice.name}</bdi></button
-      >
+      <button onclick={(event) => void hide(notice, event.currentTarget)}>
+        {t(language, 'hideFileResult')} · {t(language, notice.kind)} ·
+        <bdi>{notice.name}</bdi>
+      </button>
     </article>
   {/each}
   <details
