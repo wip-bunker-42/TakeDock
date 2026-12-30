@@ -7,6 +7,19 @@ use std::{
 };
 use takedock_lib::{adb::Adb, session::DeviceLease};
 
+pub fn install_fixture(root: &Path) -> PathBuf {
+    let source = env!("CARGO_BIN_EXE_takedock-adb-fixture");
+    let executable = root.join(if cfg!(windows) { "adb.exe" } else { "adb" });
+    // A concurrent fork can briefly inherit a writable copy and make exec
+    // fail with ETXTBSY. Link the already-built binary on Unix when possible.
+    #[cfg(unix)]
+    if std::fs::hard_link(source, &executable).is_ok() {
+        return executable;
+    }
+    std::fs::copy(source, &executable).unwrap();
+    executable
+}
+
 #[track_caller]
 pub fn wait(mut predicate: impl FnMut() -> bool) {
     let start = Instant::now();
@@ -42,10 +55,7 @@ pub struct Fixture {
 impl Fixture {
     pub fn new() -> Self {
         let root = tempfile::tempdir().unwrap();
-        let executable = root
-            .path()
-            .join(if cfg!(windows) { "adb.exe" } else { "adb" });
-        std::fs::copy(env!("CARGO_BIN_EXE_takedock-adb-fixture"), &executable).unwrap();
+        let executable = install_fixture(root.path());
         std::fs::create_dir(root.path().join("videos")).unwrap();
         std::fs::create_dir(root.path().join("handoff")).unwrap();
         std::fs::create_dir_all(root.path().join("file-helper/arm64-v8a")).unwrap();

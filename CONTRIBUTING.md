@@ -7,9 +7,9 @@ recording retries or verification waits to the capture dispatch path.
 
 ## Windows build
 
-Install Node 24.21.0, Rust 1.98.1 (including rustfmt/clippy), Visual Studio C++
+Install Node 26.15.1, Rust 1.101.0 (including rustfmt/clippy), Visual Studio C++
 Build Tools/Windows SDK, PowerShell 7, JDK 17 and the Android SDK. Install SDK
-`platforms;android-37.0`, `build-tools;36.0.0` and NDK `30.0.16248370`.
+`platforms;android-37.0`, `build-tools;37.0.0` and NDK `30.0.16248370`.
 Set `JAVA_HOME`, `ANDROID_HOME` and `ANDROID_NDK_HOME` appropriately.
 
 ```powershell
@@ -42,7 +42,7 @@ node --test scripts/release-gate.test.mjs scripts/prepare-publication.test.mjs
 npm run test:desktop
 ```
 
-Observer builds also run seven reader unit tests and Android lint. Linux CI
+Observer builds also run camera and battery unit tests and Android lint. Linux CI
 covers platform-specific filesystem cases. [Desktop E2E](docs/testing/desktop-e2e.md)
 requires actual release resources, WebView2 and a matching external EdgeDriver;
 there is no embedded test server or mocked IPC. GitHub's elevated Windows runner

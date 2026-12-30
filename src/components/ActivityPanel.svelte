@@ -73,10 +73,10 @@
           pending.status,
         )} · {pending.completed}/{pending.count}
       </p>
-      <button onclick={() => onCancel(pending.id)}
-        >{t(language, 'cancel')} · {t(language, pending.kind)} ·
-        <bdi>{pending.name}</bdi></button
-      >
+      <button onclick={() => onCancel(pending.id)}>
+        {t(language, 'cancel')} · {t(language, pending.kind)} ·
+        <bdi>{pending.name}</bdi>
+      </button>
     </article>
   {/each}
 </section>

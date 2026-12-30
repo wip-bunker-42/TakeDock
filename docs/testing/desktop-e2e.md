@@ -29,7 +29,7 @@ application. One serial spec owns the shared Windows profile and restart flow.
 Install the pinned build dependencies, build Observer/file-helper resources,
 and run `npm run desktop:build -- --no-bundle`. In PowerShell call
 `./scripts/setup-desktop-drivers.ps1`, then `npm run test:desktop`. Driver setup
-pins `tauri-driver` 2.1.0 and downloads the exact EdgeDriver version corresponding
+pins `tauri-driver` 2.2.0 and downloads the exact EdgeDriver version corresponding
 to the installed WebView2 runtime from Microsoft's official endpoint. The test
 preflight verifies Cargo's installed driver record and runtime version equality.
 Explicit `TAKEDOCK_TAURI_DRIVER`, `TAKEDOCK_EDGE_DRIVER` and optional

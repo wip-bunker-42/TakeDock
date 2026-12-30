@@ -32,156 +32,6 @@ mod receipt_identity {
     }
 }
 
-#[cfg(test)]
-pub(crate) mod tests {
-    use super::*;
-    use std::{
-        cell::RefCell,
-        fs,
-        panic::{AssertUnwindSafe, catch_unwind},
-    };
-    #[derive(Clone, Copy, PartialEq)]
-    pub(crate) enum Point {
-        ClaimUnverified,
-        Claimed,
-        Published,
-    }
-    type Hook = Option<(Point, Box<dyn FnOnce()>)>;
-    thread_local! { static HOOK: RefCell<Hook> = const { RefCell::new(None) }; }
-    fn on(point: Point, callback: impl FnOnce() + 'static) {
-        HOOK.with(|hook| *hook.borrow_mut() = Some((point, Box::new(callback))));
-    }
-    pub(crate) fn checkpoint(point: Point) {
-        let callback = HOOK.with(|hook| {
-            let mut hook = hook.borrow_mut();
-            if hook.as_ref().is_some_and(|(wanted, _)| *wanted == point) {
-                hook.take().map(|(_, callback)| callback)
-            } else {
-                None
-            }
-        });
-        if let Some(callback) = callback {
-            callback();
-        }
-    }
-    fn fixture() -> (tempfile::TempDir, Root, Root, Identity) {
-        let directory = tempfile::tempdir().unwrap();
-        fs::create_dir(directory.path().join("source")).unwrap();
-        fs::create_dir(directory.path().join("target")).unwrap();
-        fn atom(kind: &[u8; 4], bytes: &[u8]) -> Vec<u8> {
-            [
-                ((bytes.len() + 8) as u32).to_be_bytes().as_slice(),
-                kind,
-                bytes,
-            ]
-            .concat()
-        }
-        let mut timeline = [0; 20];
-        timeline[12..16].copy_from_slice(&1000u32.to_be_bytes());
-        timeline[16..20].copy_from_slice(&100u32.to_be_bytes());
-        let bytes = [
-            atom(b"ftyp", b"isom0000"),
-            atom(b"mdat", b"take"),
-            atom(b"moov", &atom(b"mvhd", &timeline)),
-        ]
-        .concat();
-        fs::write(directory.path().join("source/take.mp4"), bytes).unwrap();
-        let source = Root::open(&directory.path().join("source")).unwrap();
-        let target = Root::open(&directory.path().join("target")).unwrap();
-        let expected = source.stat("take.mp4").unwrap();
-        (directory, source, target, expected)
-    }
-    const OP: &str = "4fb0ef42-f12b-4b61-ae88-cf0bd0650084";
-    #[test]
-    fn actual_publication_cannot_overwrite_a_file_created_after_claim() {
-        let (directory, source, target, expected) = fixture();
-        let path = directory.path().join("target/take.mp4");
-        on(Point::Claimed, move || {
-            fs::write(path, b"user's last-moment target").unwrap()
-        });
-        let result = source.handoff_to(&target, "take.mp4", &expected, OP, || Ok(true));
-        assert!(matches!(result, Outcome::Retained { .. }), "{result:?}");
-        assert_eq!(
-            fs::read(directory.path().join("target/take.mp4")).unwrap(),
-            b"user's last-moment target"
-        );
-        assert_eq!(source.stat("take.mp4").unwrap().inode, expected.inode);
-    }
-    #[test]
-    fn real_claim_and_publication_crash_boundaries_recover_without_undoing_commit() {
-        for point in [Point::Claimed, Point::Published] {
-            let (_directory, source, target, expected) = fixture();
-            on(point, || panic!("simulated process loss"));
-            let result = catch_unwind(AssertUnwindSafe(|| {
-                source.handoff_to(&target, "take.mp4", &expected, OP, || Ok(true))
-            }));
-            assert!(
-                result.is_err(),
-                "checkpoint must interrupt the actual transaction"
-            );
-            source.recover().unwrap();
-            if point == Point::Claimed {
-                assert_eq!(source.stat("take.mp4").unwrap().inode, expected.inode);
-                assert!(target.list().unwrap().is_empty());
-            } else {
-                assert!(source.list().unwrap().is_empty());
-                assert_eq!(target.stat("take.mp4").unwrap().inode, expected.inode);
-            }
-        }
-    }
-    #[test]
-    fn committed_move_stays_successful_when_intent_cleanup_fails() {
-        let (directory, source, target, expected) = fixture();
-        let journal = directory.path().join("source/.takedock-journal");
-        on(Point::Published, move || {
-            for entry in fs::read_dir(journal).unwrap() {
-                let path = entry.unwrap().path();
-                if path
-                    .extension()
-                    .is_some_and(|extension| extension == "json")
-                {
-                    fs::remove_file(path).unwrap();
-                }
-            }
-        });
-        let result = source.handoff_to(&target, "take.mp4", &expected, OP, || Ok(true));
-        assert!(
-            matches!(
-                result,
-                Outcome::HandedOff {
-                    warning: Some(_),
-                    ..
-                }
-            ),
-            "{result:?}"
-        );
-        assert_eq!(target.stat("take.mp4").unwrap().inode, expected.inode);
-        assert!(source.list().unwrap().is_empty());
-    }
-    #[test]
-    fn failed_claim_validation_does_not_claim_that_the_original_was_retained() {
-        let (directory, source, target, expected) = fixture();
-        let path = directory.path().join("source");
-        on(Point::ClaimUnverified, move || {
-            for entry in fs::read_dir(path).unwrap() {
-                let path = entry.unwrap().path();
-                if path
-                    .file_name()
-                    .unwrap()
-                    .to_string_lossy()
-                    .starts_with(".takedock-delete-")
-                {
-                    fs::remove_file(path).unwrap();
-                }
-            }
-        });
-        let result = source.handoff_to(&target, "take.mp4", &expected, OP, || Ok(true));
-        assert!(
-            matches!(result, Outcome::OutcomeUnknown { .. }),
-            "{result:?}"
-        );
-    }
-}
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Outcome {
@@ -485,5 +335,156 @@ impl Root {
             },
             warning,
         }
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use std::{
+        cell::RefCell,
+        fs,
+        panic::{AssertUnwindSafe, catch_unwind},
+    };
+    #[derive(Clone, Copy, PartialEq)]
+    pub(crate) enum Point {
+        ClaimUnverified,
+        Claimed,
+        Published,
+    }
+    type Hook = Option<(Point, Box<dyn FnOnce()>)>;
+    thread_local! { static HOOK: RefCell<Hook> = const { RefCell::new(None) }; }
+    fn on(point: Point, callback: impl FnOnce() + 'static) {
+        HOOK.with(|hook| *hook.borrow_mut() = Some((point, Box::new(callback))));
+    }
+    pub(crate) fn checkpoint(point: Point) {
+        let callback = HOOK.with(|hook| {
+            let mut hook = hook.borrow_mut();
+            if hook.as_ref().is_some_and(|(wanted, _)| *wanted == point) {
+                hook.take().map(|(_, callback)| callback)
+            } else {
+                None
+            }
+        });
+        if let Some(callback) = callback {
+            callback();
+        }
+    }
+    fn fixture() -> (tempfile::TempDir, Root, Root, Identity) {
+        let directory = tempfile::tempdir().unwrap();
+        fs::create_dir(directory.path().join("source")).unwrap();
+        fs::create_dir(directory.path().join("target")).unwrap();
+        fn atom(kind: &[u8; 4], bytes: &[u8]) -> Vec<u8> {
+            [
+                ((bytes.len() + 8) as u32).to_be_bytes().as_slice(),
+                kind,
+                bytes,
+            ]
+            .concat()
+        }
+        let mut timeline = [0; 20];
+        timeline[12..16].copy_from_slice(&1000u32.to_be_bytes());
+        timeline[16..20].copy_from_slice(&100u32.to_be_bytes());
+        let bytes = [
+            atom(b"ftyp", b"isom0000"),
+            atom(b"mdat", b"take"),
+            atom(b"moov", &atom(b"mvhd", &timeline)),
+        ]
+        .concat();
+        fs::write(directory.path().join("source/take.mp4"), bytes).unwrap();
+        let source = Root::open(&directory.path().join("source")).unwrap();
+        let target = Root::open(&directory.path().join("target")).unwrap();
+        let expected = source.stat("take.mp4").unwrap();
+        (directory, source, target, expected)
+    }
+    const OP: &str = "4fb0ef42-f12b-4b61-ae88-cf0bd0650084";
+    #[test]
+    fn actual_publication_cannot_overwrite_a_file_created_after_claim() {
+        let (directory, source, target, expected) = fixture();
+        let path = directory.path().join("target/take.mp4");
+        on(Point::Claimed, move || {
+            fs::write(path, b"user's last-moment target").unwrap()
+        });
+        let result = source.handoff_to(&target, "take.mp4", &expected, OP, || Ok(true));
+        assert!(matches!(result, Outcome::Retained { .. }), "{result:?}");
+        assert_eq!(
+            fs::read(directory.path().join("target/take.mp4")).unwrap(),
+            b"user's last-moment target"
+        );
+        assert_eq!(source.stat("take.mp4").unwrap().inode, expected.inode);
+    }
+    #[test]
+    fn real_claim_and_publication_crash_boundaries_recover_without_undoing_commit() {
+        for point in [Point::Claimed, Point::Published] {
+            let (_directory, source, target, expected) = fixture();
+            on(point, || panic!("simulated process loss"));
+            let result = catch_unwind(AssertUnwindSafe(|| {
+                source.handoff_to(&target, "take.mp4", &expected, OP, || Ok(true))
+            }));
+            assert!(
+                result.is_err(),
+                "checkpoint must interrupt the actual transaction"
+            );
+            source.recover().unwrap();
+            if point == Point::Claimed {
+                assert_eq!(source.stat("take.mp4").unwrap().inode, expected.inode);
+                assert!(target.list().unwrap().is_empty());
+            } else {
+                assert!(source.list().unwrap().is_empty());
+                assert_eq!(target.stat("take.mp4").unwrap().inode, expected.inode);
+            }
+        }
+    }
+    #[test]
+    fn committed_move_stays_successful_when_intent_cleanup_fails() {
+        let (directory, source, target, expected) = fixture();
+        let journal = directory.path().join("source/.takedock-journal");
+        on(Point::Published, move || {
+            for entry in fs::read_dir(journal).unwrap() {
+                let path = entry.unwrap().path();
+                if path
+                    .extension()
+                    .is_some_and(|extension| extension == "json")
+                {
+                    fs::remove_file(path).unwrap();
+                }
+            }
+        });
+        let result = source.handoff_to(&target, "take.mp4", &expected, OP, || Ok(true));
+        assert!(
+            matches!(
+                result,
+                Outcome::HandedOff {
+                    warning: Some(_),
+                    ..
+                }
+            ),
+            "{result:?}"
+        );
+        assert_eq!(target.stat("take.mp4").unwrap().inode, expected.inode);
+        assert!(source.list().unwrap().is_empty());
+    }
+    #[test]
+    fn failed_claim_validation_does_not_claim_that_the_original_was_retained() {
+        let (directory, source, target, expected) = fixture();
+        let path = directory.path().join("source");
+        on(Point::ClaimUnverified, move || {
+            for entry in fs::read_dir(path).unwrap() {
+                let path = entry.unwrap().path();
+                if path
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with(".takedock-delete-")
+                {
+                    fs::remove_file(path).unwrap();
+                }
+            }
+        });
+        let result = source.handoff_to(&target, "take.mp4", &expected, OP, || Ok(true));
+        assert!(
+            matches!(result, Outcome::OutcomeUnknown { .. }),
+            "{result:?}"
+        );
     }
 }

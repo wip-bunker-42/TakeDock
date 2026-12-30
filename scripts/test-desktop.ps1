@@ -17,8 +17,8 @@ try {
     if(-not $EdgeDriver){$EdgeDriver=(Get-Command msedgedriver -ErrorAction Stop).Source}
     foreach($path in @($Executable,$TauriDriver,$EdgeDriver)){if(-not(Test-Path -LiteralPath $path -PathType Leaf)){throw "Required executable missing: $path"}}
     $installedDrivers=Get-Content -LiteralPath (Join-Path (Split-Path (Split-Path $TauriDriver -Parent) -Parent) '.crates2.json') -Raw|ConvertFrom-Json -AsHashtable
-    $driverVersion=@($installedDrivers.installs.Keys|Where-Object {$_ -match '^tauri-driver 2\.1\.0 '})
-    if($driverVersion.Count -ne 1){throw 'Install the pinned tauri-driver 2.1.0 with Cargo.'}
+    $driverVersion=@($installedDrivers.installs.Keys|Where-Object {$_ -match '^tauri-driver 2\.2\.0 '})
+    if($driverVersion.Count -ne 1){throw 'Install the pinned tauri-driver 2.2.0 with Cargo.'}
     $resourceRoot=Split-Path $Executable -Parent
     $resources=@((Join-Path $resourceRoot 'observer.apk'))
     foreach($abi in @('arm64-v8a','x86_64','armeabi-v7a')){$resources+=Join-Path $resourceRoot "file-helper/$abi/takedock-files"}
@@ -56,7 +56,7 @@ try {
         if(-not $ready){Start-Sleep -Milliseconds 100}
     }while(-not $ready)
     $commit=if($env:TAKEDOCK_ACCEPTANCE_COMMIT){$env:TAKEDOCK_ACCEPTANCE_COMMIT}else{& git rev-parse HEAD}
-    $report=[ordered]@{commit=$commit;os=[Environment]::OSVersion.Version.ToString();node=(& node --version);webview2=$runtimeVersion;edgeDriver=$edgeVersion;tauriDriver='2.1.0';resources=@(@($Executable)+$resources|ForEach-Object {@{name=[IO.Path]::GetRelativePath($resourceRoot,$_).Replace('\','/');sha256=(Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash}})}
+    $report=[ordered]@{commit=$commit;os=[Environment]::OSVersion.Version.ToString();node=(& node --version);webview2=$runtimeVersion;edgeDriver=$edgeVersion;tauriDriver='2.2.0';resources=@(@($Executable)+$resources|ForEach-Object {@{name=[IO.Path]::GetRelativePath($resourceRoot,$_).Replace('\','/');sha256=(Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash}})}
     $report|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $testRoot 'preflight.json')
     & node node_modules/@wdio/cli/bin/wdio.js run tests/desktop/wdio.conf.ts
     if($LASTEXITCODE -ne 0){throw "Desktop E2E failed; fixture diagnostics: $testRoot"}

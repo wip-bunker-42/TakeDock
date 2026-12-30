@@ -1,3 +1,4 @@
+mod common;
 use std::{
     sync::Arc,
     time::{Duration, Instant},
@@ -19,10 +20,7 @@ fn wait_until(mut predicate: impl FnMut() -> bool) {
 }
 fn fixture() -> (tempfile::TempDir, String) {
     let directory = tempfile::tempdir().unwrap();
-    let executable = directory
-        .path()
-        .join(if cfg!(windows) { "adb.exe" } else { "adb" });
-    std::fs::copy(env!("CARGO_BIN_EXE_takedock-adb-fixture"), &executable).unwrap();
+    let executable = common::install_fixture(directory.path());
     std::fs::write(directory.path().join("observer.apk"), b"fixture-apk").unwrap();
     (directory, executable.to_str().unwrap().into())
 }
@@ -574,6 +572,47 @@ fn inject_observer_event(root: &std::path::Path, value: &serde_json::Value) {
     )
     .unwrap();
     wait_until(|| root.join("injected-event").exists());
+}
+
+#[test]
+fn battery_updates_are_session_scoped_and_independent_of_capture() {
+    use serde_json::json;
+    let (directory, adb_path) = fixture();
+    let root = directory.path();
+    let engine = Engine::start(
+        Settings {
+            adb_path,
+            ..Default::default()
+        },
+        root.join("observer.apk"),
+        Arc::new(|_, _| {}),
+    )
+    .unwrap();
+    wait_until(|| engine.snapshot().predicted == RecordingState::Idle);
+    assert_eq!(engine.snapshot().battery_percent, None);
+    let inject = |percent| {
+        inject_observer_event(root, &json!({"type":"battery","percent":percent}));
+    };
+    inject(json!(0));
+    wait_until(|| engine.snapshot().battery_percent == Some(0));
+    std::fs::write(root.join("hold-observation"), b"").unwrap();
+    engine.dispatch(RecordingAction::Start).unwrap();
+    inject(json!(101));
+    wait_until(|| engine.snapshot().battery_percent.is_none());
+    inject(json!(63));
+    wait_until(|| engine.snapshot().battery_percent == Some(63));
+    let snapshot = engine.snapshot();
+    assert_eq!(snapshot.predicted, RecordingState::Recording);
+    assert_eq!(snapshot.observed, RecordingState::Idle);
+    assert_eq!(snapshot.pending, 1);
+    inject(json!(null));
+    wait_until(|| engine.snapshot().battery_percent.is_none());
+    inject(json!(100));
+    wait_until(|| engine.snapshot().battery_percent == Some(100));
+    std::fs::write(root.join("force-stop"), b"").unwrap();
+    wait_until(|| engine.snapshot().condition == "observer_closed");
+    assert_eq!(engine.snapshot().battery_percent, None);
+    engine.shutdown();
 }
 
 #[test]

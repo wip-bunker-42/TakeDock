@@ -46,31 +46,47 @@
 <header class="app-header">
   <div>
     <h1>TakeDock{data.windowName ? ` — ${data.windowName}` : ''}</h1>
-    <p>
-      {t(data.settings.language, 'connection')}: {t(
-        data.settings.language,
-        data.session.connected ? 'connected' : 'disconnected',
-      )}
-    </p>
+    <div class="phone-status">
+      <p>
+        {t(data.settings.language, 'connection')}: {t(
+          data.settings.language,
+          data.session.connected ? 'connected' : 'disconnected',
+        )}
+      </p>
+      {#if data.session.connected}
+        <p>
+          {t(data.settings.language, 'phoneBattery')}:
+          {#if data.session.battery_percent != null}
+            <bdi dir="ltr">{data.session.battery_percent}%</bdi>
+          {:else}
+            {t(data.settings.language, 'batteryUnavailable')}
+          {/if}
+        </p>
+      {/if}
+    </div>
   </div>
   <img class="app-icon" src={icon} alt="" width="64" height="64" />
 </header>
 <nav class="navigation">
   <button
-    class:active={data.view === 'recording'}
+    class={{ active: data.view === 'recording' }}
     onclick={() => (data.view = 'recording')}
-    >{t(data.settings.language, 'recording')}</button
-  ><button
-    class:active={data.view === 'videos'}
+  >
+    {t(data.settings.language, 'recording')}
+  </button><button
+    class={{ active: data.view === 'videos' }}
     onclick={() => {
       data.view = 'videos';
       void app.refresh();
-    }}>{t(data.settings.language, 'videos')}</button
-  ><button
-    class:active={data.view === 'settings'}
-    onclick={() => (data.view = 'settings')}
-    >{t(data.settings.language, 'settings')}</button
+    }}
   >
+    {t(data.settings.language, 'videos')}
+  </button><button
+    class={{ active: data.view === 'settings' }}
+    onclick={() => (data.view = 'settings')}
+  >
+    {t(data.settings.language, 'settings')}
+  </button>
 </nav>
 <main>
   {#if data.view === 'recording'}<RecordingPanel
@@ -95,7 +111,8 @@
       onAdb={ipc.adb}
       onReconnect={app.reconnect}
       onError={app.fail}
-      ><WindowPanel
+    >
+      <WindowPanel
         name={data.windowName}
         language={data.settings.language}
         onRename={app.renameWindow}
@@ -105,8 +122,8 @@
         update={data.update}
         onCheck={app.checkUpdates}
         onInstall={app.installUpdate}
-      /></SettingsPanel
-    >{/if}
+      />
+    </SettingsPanel>{/if}
   {#if data.result}<section class="panel result-panel">
       <h2>{t(data.settings.language, 'result')}</h2>
       <p class="result-text">{t(data.settings.language, data.result)}</p>

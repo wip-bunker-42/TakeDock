@@ -244,9 +244,9 @@
 <section class="panel" dir={language === 'ar' ? 'rtl' : 'ltr'}>
   <div class="panel-heading">
     <h2>{t(language, 'videos')}</h2>
-    <button bind:this={toolbar} onclick={onRefresh}
-      >{t(language, 'refresh')}</button
-    >
+    <button bind:this={toolbar} onclick={onRefresh}>
+      {t(language, 'refresh')}
+    </button>
   </div>
   <p class="hint">{t(language, 'markHelp')}</p>
   {#if !connected}<p>{t(language, 'noDevice')}</p>{/if}
@@ -257,10 +257,12 @@
         onclick={() =>
           (selected = videos
             .filter((video) => video.ready && !pending(video))
-            .map(videoKey))}>{t(language, 'selectAll')}</button
-      >{#if selected.length}<button onclick={() => (selected = [])}
-          >{t(language, 'clear')}</button
-        >{/if}
+            .map(videoKey))}
+      >
+        {t(language, 'selectAll')}
+      </button>{#if selected.length}<button onclick={() => (selected = [])}>
+          {t(language, 'clear')}
+        </button>{/if}
     </div>
   {/if}
   {#if connected && chosen.length}
@@ -269,20 +271,25 @@
       <button
         disabled={chosen.some(pending)}
         onclick={() => job('mark', chosen)}
-        >{t(language, 'markSelected')}</button
       >
+        {t(language, 'markSelected')}
+      </button>
       <button
         class="danger"
         disabled={chosen.some(pending)}
         onclick={() => {
           deleting = [...chosen];
           void tick().then(() => confirmation?.focus());
-        }}>{t(language, 'delete')}</button
+        }}
       >
+        {t(language, 'delete')}
+      </button>
       {#if chosen.length === 1}<button
           disabled={chosen.some(pending)}
-          onclick={openRename}>{t(language, 'rename')}</button
-        >{/if}
+          onclick={openRename}
+        >
+          {t(language, 'rename')}
+        </button>{/if}
     </div>
   {/if}
   {#if renaming && chosen.length === 1}
@@ -305,8 +312,10 @@
         <div class="toolbar">
           <button type="submit">{t(language, 'saveRename')}</button><button
             type="button"
-            onclick={closeForm}>{t(language, 'cancel')}</button
+            onclick={closeForm}
           >
+            {t(language, 'cancel')}
+          </button>
         </div>
       </fieldset>
     </form>
@@ -327,64 +336,70 @@
           onclick={() => {
             job('delete', deleting);
             closeForm();
-          }}>{t(language, 'confirmDelete')}</button
-        ><button onclick={closeForm}>{t(language, 'cancel')}</button>
+          }}
+        >
+          {t(language, 'confirmDelete')}
+        </button><button onclick={closeForm}>{t(language, 'cancel')}</button>
       </div>
     </fieldset>
   {/if}
   {#if videos.length}
     <div class="table-scroll">
       <table bind:this={table}>
-        <thead
-          ><tr
-            ><th scope="col">{t(language, 'select')}</th><th scope="col"
-              >{t(language, 'name')}</th
-            ><th scope="col">{t(language, 'size')}</th><th scope="col"
-              >{t(language, 'modified')}</th
-            ><th scope="col">{t(language, 'duration')}</th><th scope="col"
-              >{t(language, 'state')}</th
-            ><th scope="col">{t(language, 'actions')}</th></tr
-          ></thead
-        ><tbody>
+        <thead>
+          <tr>
+            <th scope="col">{t(language, 'select')}</th><th scope="col">
+              {t(language, 'name')}
+            </th><th scope="col">{t(language, 'size')}</th><th scope="col">
+              {t(language, 'modified')}
+            </th><th scope="col">{t(language, 'duration')}</th><th scope="col">
+              {t(language, 'state')}
+            </th><th scope="col">{t(language, 'actions')}</th>
+          </tr>
+        </thead><tbody>
           {#each videos as video (videoKey(video))}<tr
               data-video-key={videoKey(video)}
-              ><td
-                >{#if video.ready && connected}<label
-                    ><input
+            >
+              <td>
+                {#if video.ready && connected}<label>
+                    <input
                       type="checkbox"
                       disabled={pending(video)}
                       checked={selected.includes(videoKey(video))}
                       onchange={() => toggle(video)}
-                    /><span class="sr-only"
-                      >{t(language, 'select')} {video.name}</span
-                    ></label
-                  >{/if}</td
-              ><td><bdi>{video.name}</bdi></td><td
-                >{(video.size / 1048576).toLocaleString(language, {
+                    /><span class="sr-only">
+                      {t(language, 'select')}
+                      {video.name}
+                    </span>
+                  </label>{/if}
+              </td><td><bdi>{video.name}</bdi></td><td>
+                {(video.size / 1048576).toLocaleString(language, {
                   maximumFractionDigits: 1,
-                })} MB</td
-              ><td>{new Date(video.modified_ms).toLocaleString(language)}</td
-              ><td>{duration(video.duration_ms, language)}</td><td
-                >{t(
+                })} MB
+              </td><td>
+                {new Date(video.modified_ms).toLocaleString(language)}
+              </td><td>{duration(video.duration_ms, language)}</td><td>
+                {t(
                   language,
                   pending(video)
                     ? 'running'
                     : video.ready
                       ? 'complete'
                       : 'protected',
-                )}</td
-              ><td
-                ><button
+                )}
+              </td><td>
+                <button
                   type="button"
                   data-mark
                   disabled={!video.ready || !connected || pending(video)}
                   onclick={() => job('mark', [video])}
-                  >{t(language, 'mark')}{' '}<span class="sr-only"
-                    >{video.name}</span
-                  ></button
-                ></td
-              ></tr
-            >{/each}
+                >
+                  {t(language, 'mark')}{' '}<span class="sr-only">
+                    {video.name}
+                  </span>
+                </button>
+              </td>
+            </tr>{/each}
         </tbody>
       </table>
     </div>

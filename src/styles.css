@@ -88,6 +88,16 @@ h3 {
   color: #b8c9d2;
   margin: 0;
 }
+.phone-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+.phone-status bdi {
+  color: #e5eeed;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
 .wordmark {
   display: inline-block;
   border: 2px solid #58dfb0;

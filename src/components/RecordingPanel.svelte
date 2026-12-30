@@ -87,41 +87,39 @@
           if (recording && deleteTake && canDiscard) onDiscard();
           else onAction(recording ? 'stop' : 'start');
         }}
-        >{t(
+      >
+        {t(
           language,
           recording
             ? deleteTake && canDiscard
               ? 'stopAndDelete'
               : 'stop'
             : 'start',
-        )}</button
-      >
-      {#if canDiscard}<label class="discard-choice"
-          ><input
+        )}
+      </button>
+      {#if canDiscard}<label class="discard-choice">
+          <input
             name="discard-take"
             type="checkbox"
             bind:this={discardCheckbox}
             bind:checked={deleteTake}
-          />{t(language, 'deleteTake')}</label
-        >{/if}
+          />{t(language, 'deleteTake')}
+        </label>{/if}
       {#if recording}<button
           class="capture-secondary"
           bind:this={secondary}
           onclick={() =>
             onAction(session.predicted === 'paused' ? 'resume' : 'pause')}
-          >{t(
-            language,
-            session.predicted === 'paused' ? 'resume' : 'pause',
-          )}</button
-        >{/if}
+        >
+          {t(language, session.predicted === 'paused' ? 'resume' : 'pause')}
+        </button>{/if}
     </div>
   {:else}<p>{t(language, session.condition)}</p>{/if}
   {#if !['unavailable', 'tracking'].includes(session.discard.phase)}
     <p data-discard-phase={session.discard.phase}>
       {t(language, `discard_${session.discard.phase}`)}
     </p>
-    {#if session.discard.reason && session.discard.reason !== `discard_${session.discard.phase}`}<p
-      >
+    {#if session.discard.reason && session.discard.reason !== `discard_${session.discard.phase}`}<p>
         {t(language, session.discard.reason)}
       </p>{/if}
   {:else if recording && !canDiscard && session.discard.reason}<p>

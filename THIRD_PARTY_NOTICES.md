@@ -22,7 +22,7 @@ Dual-licensed dependencies may be used under their permissive option. AND
 expressions retain both applicable notices. No GPL-only library is linked.
 
 Rust's standard library is MIT/Apache-2.0; see its
-[upstream license](https://github.com/rust-lang/rust/tree/1.98.1) and source.
+[upstream license](https://github.com/rust-lang/rust/tree/1.101.0) and source.
 Microsoft WebView2 and Android Platform Tools are external runtimes/tools under
 their publishers' terms. Platform Tools are not included. The Microsoft bootstrapper
 may be downloaded by the installer. NSIS packaging tools use their upstream licenses;
