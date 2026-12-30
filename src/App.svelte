@@ -46,12 +46,24 @@
 <header class="app-header">
   <div>
     <h1>TakeDock{data.windowName ? ` — ${data.windowName}` : ''}</h1>
-    <p>
-      {t(data.settings.language, 'connection')}: {t(
-        data.settings.language,
-        data.session.connected ? 'connected' : 'disconnected',
-      )}
-    </p>
+    <div class="phone-status">
+      <p>
+        {t(data.settings.language, 'connection')}: {t(
+          data.settings.language,
+          data.session.connected ? 'connected' : 'disconnected',
+        )}
+      </p>
+      {#if data.session.connected}
+        <p>
+          {t(data.settings.language, 'phoneBattery')}:
+          {#if data.session.battery_percent != null}
+            <bdi dir="ltr">{data.session.battery_percent}%</bdi>
+          {:else}
+            {t(data.settings.language, 'batteryUnavailable')}
+          {/if}
+        </p>
+      {/if}
+    </div>
   </div>
   <img class="app-icon" src={icon} alt="" width="64" height="64" />
 </header>

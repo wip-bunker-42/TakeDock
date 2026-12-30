@@ -19,9 +19,16 @@ Build/check with Java 17, SDK 37.0, and the checksum-pinned Gradle wrapper:
 
 Protocol lines are instrumentation status entries beginning
 `INSTRUMENTATION_STATUS: takedock=` followed by single-line JSON. Version 1
-contains a session token and `ready`, `state`, or `error` type. State includes
+contains a session token and `ready`, `state`, `battery`, or `error` type. State includes
 sequence, Android uptime event timestamp, foreground/video-mode eligibility,
 and `unknown`, `idle`, `recording`, or `paused`.
+
+The sticky Android `ACTION_BATTERY_CHANGED` broadcast supplies the initial
+reading and updates. A `battery` message carries `percent` (0–100 or null)
+and does not advance the camera sequence. To check on a phone, compare the
+header with Android's battery percentage, then check that it updates in two
+windows as the level changes with Open Camera in the background. Disconnect
+and confirm that neither window retains a reading.
 
 The session is stopped through a package-scoped STOP broadcast with its token;
 the receiver requires Android's DUMP permission, held by the ADB shell.

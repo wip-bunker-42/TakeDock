@@ -42,7 +42,7 @@ node --test scripts/release-gate.test.mjs scripts/prepare-publication.test.mjs
 npm run test:desktop
 ```
 
-Observer builds also run seven reader unit tests and Android lint. Linux CI
+Observer builds also run camera and battery unit tests and Android lint. Linux CI
 covers platform-specific filesystem cases. [Desktop E2E](docs/testing/desktop-e2e.md)
 requires actual release resources, WebView2 and a matching external EdgeDriver;
 there is no embedded test server or mocked IPC. GitHub's elevated Windows runner

@@ -577,6 +577,47 @@ fn inject_observer_event(root: &std::path::Path, value: &serde_json::Value) {
 }
 
 #[test]
+fn battery_updates_are_session_scoped_and_independent_of_capture() {
+    use serde_json::json;
+    let (directory, adb_path) = fixture();
+    let root = directory.path();
+    let engine = Engine::start(
+        Settings {
+            adb_path,
+            ..Default::default()
+        },
+        root.join("observer.apk"),
+        Arc::new(|_, _| {}),
+    )
+    .unwrap();
+    wait_until(|| engine.snapshot().predicted == RecordingState::Idle);
+    assert_eq!(engine.snapshot().battery_percent, None);
+    let inject = |percent| {
+        inject_observer_event(root, &json!({"type":"battery","percent":percent}));
+    };
+    inject(json!(0));
+    wait_until(|| engine.snapshot().battery_percent == Some(0));
+    std::fs::write(root.join("hold-observation"), b"").unwrap();
+    engine.dispatch(RecordingAction::Start).unwrap();
+    inject(json!(101));
+    wait_until(|| engine.snapshot().battery_percent.is_none());
+    inject(json!(63));
+    wait_until(|| engine.snapshot().battery_percent == Some(63));
+    let snapshot = engine.snapshot();
+    assert_eq!(snapshot.predicted, RecordingState::Recording);
+    assert_eq!(snapshot.observed, RecordingState::Idle);
+    assert_eq!(snapshot.pending, 1);
+    inject(json!(null));
+    wait_until(|| engine.snapshot().battery_percent.is_none());
+    inject(json!(100));
+    wait_until(|| engine.snapshot().battery_percent == Some(100));
+    std::fs::write(root.join("force-stop"), b"").unwrap();
+    wait_until(|| engine.snapshot().condition == "observer_closed");
+    assert_eq!(engine.snapshot().battery_percent, None);
+    engine.shutdown();
+}
+
+#[test]
 fn observer_failure_cancels_an_unclaimed_cue_behind_held_audio() {
     use std::sync::{Mutex, Weak, mpsc};
     use takedock_lib::{

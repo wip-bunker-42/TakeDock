@@ -8,6 +8,9 @@ with Tauri 2, Svelte 5 and Rust, with a small Android Observer. MIT licensed.
 
 ## Features
 
+- See the connected phone's battery percentage next to its connection status
+  in every window. It updates automatically and shows “Unavailable” if the
+  Android Observer cannot report a level.
 - Start, stop, pause and resume video using Open Camera's configured volume keys.
 - Dispatch immediately through a persistent ADB shell; verify independently
   through accessibility events without blocking subsequent controls.

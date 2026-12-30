@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Resources;
+import android.os.BatteryManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -34,6 +35,7 @@ public final class ObserverInstrumentation extends Instrumentation {
     private CameraStateReader.Labels labels;
     private CameraStateReader.Snapshot previous;
     private BroadcastReceiver stopReceiver;
+    private BroadcastReceiver batteryReceiver;
 
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
@@ -72,11 +74,13 @@ public final class ObserverInstrumentation extends Instrumentation {
             emit(new JSONObject().put("type", "ready"));
             eventTime = SystemClock.uptimeMillis();
             reader.post(snapshot);
+            watchBattery(context);
             stopped.await();
         } catch (Exception error) {
             try { emit(new JSONObject().put("type", "error").put("message", error.getClass().getSimpleName() + ": " + error.getMessage())); }
             catch (Exception ignored) { /* No unsafe connection fallback. */ }
         } finally {
+            if (batteryReceiver != null) getTargetContext().unregisterReceiver(batteryReceiver);
             if (automation != null) automation.setOnAccessibilityEventListener(null);
             if (readerThread != null) {
                 readerThread.quitSafely();
@@ -86,6 +90,31 @@ public final class ObserverInstrumentation extends Instrumentation {
             // Instrumentation.finish() releases its owned UiAutomation connection.
             finish(0, new Bundle());
         }
+    }
+
+    private void watchBattery(Context context) {
+        BroadcastReceiver receiver = new BroadcastReceiver() {
+            private Integer previousPercent;
+
+            @Override public void onReceive(Context receiverContext, Intent intent) {
+                Integer percent = BatteryLevel.percent(
+                    intent.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true),
+                    intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1),
+                    intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1));
+                if (java.util.Objects.equals(previousPercent, percent)) return;
+                try {
+                    emit(new JSONObject().put("type", "battery")
+                        .put("percent", percent == null ? JSONObject.NULL : percent));
+                    previousPercent = percent;
+                } catch (Exception ignored) { /* Optional telemetry must not interrupt camera observation. */ }
+            }
+        };
+        try {
+            // The sticky broadcast delivers the initial level and subsequent changes.
+            context.registerReceiver(receiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+                null, reader, Context.RECEIVER_NOT_EXPORTED);
+            batteryReceiver = receiver;
+        } catch (SecurityException ignored) { /* Battery level stays unavailable. */ }
     }
 
     private static String label(Resources resources, String name) {

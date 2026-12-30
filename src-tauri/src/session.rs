@@ -383,6 +383,20 @@ impl Shared {
                                     "",
                                 ),
                             }
+                        } else if value["type"] == "battery" {
+                            let percent = value["percent"]
+                                .as_u64()
+                                .filter(|&n| n <= 100)
+                                .map(|n| n as u8);
+                            let mut model = shared.model.lock().unwrap();
+                            if model.state.generation != generation {
+                                return;
+                            }
+                            if model.state.battery_percent != percent {
+                                model.state.battery_percent = percent;
+                                drop(model);
+                                shared.state();
+                            }
                         } else if value["type"] == "error" {
                             shared.observer_failure(
                                 generation,
@@ -401,6 +415,7 @@ impl Shared {
                     return;
                 }
                 model.state.observer_ready = false;
+                model.state.battery_percent = None;
                 model.state.predicted = RecordingState::Unknown;
                 model.state.condition = "observer_closed".into();
                 model.invalidate_speech_readiness();

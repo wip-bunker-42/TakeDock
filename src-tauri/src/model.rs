@@ -81,6 +81,7 @@ pub struct SessionState {
     pub generation: u64,
     pub revision: u64,
     pub connected: bool,
+    pub battery_percent: Option<u8>,
     pub observer_ready: bool,
     pub foreground: bool,
     pub video_mode: bool,

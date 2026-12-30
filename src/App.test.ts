@@ -4,7 +4,9 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { initialSession, defaultSettings } from './lib/types';
 const mocks = vi.hoisted(() => ({
   bootstrap: vi.fn(),
-  listen: vi.fn(() => Promise.resolve(vi.fn())),
+  listen: vi.fn((_event: string, _callback: (value: unknown) => void) =>
+    Promise.resolve(vi.fn()),
+  ),
   recording: vi.fn(),
   discard: vi.fn(),
   sound: vi.fn(),
@@ -56,6 +58,43 @@ beforeEach(() => {
     take,
     operation_id: 'op-1',
   });
+});
+it('updates phone battery quietly and clears it across connections', async () => {
+  const { session } = await mocks.bootstrap();
+  render(App);
+  const header = screen.getByRole('banner');
+  expect(await screen.findByText(/Phone battery/)).toHaveTextContent(
+    'Phone battery: Unavailable',
+  );
+  const update = mocks.listen.mock.calls.find(
+    ([event]) => event === 'session-state',
+  )![1];
+  const stop = screen.getByRole('button', { name: 'Stop' });
+  stop.focus();
+  update({ ...session, revision: 2, battery_percent: 0 });
+  await tick();
+  expect(header).toHaveTextContent('Phone battery: 0%');
+  expect(stop).toHaveFocus();
+  expect(header.querySelector('[aria-live], [role="status"]')).toBeNull();
+  expect(mocks.sound).not.toHaveBeenCalled();
+  update({ ...initialSession, generation: 8 });
+  await tick();
+  expect(header).not.toHaveTextContent('Phone battery');
+  update({ ...session, generation: 9 });
+  update({ ...session, revision: 3, battery_percent: 70 });
+  await tick();
+  expect(header).toHaveTextContent('Phone battery: Unavailable');
+});
+it('shows the initial battery percentage left-to-right in Arabic', async () => {
+  const initial = await mocks.bootstrap();
+  mocks.bootstrap.mockResolvedValue({
+    ...initial,
+    settings: { ...initial.settings, language: 'ar' },
+    session: { ...initial.session, battery_percent: 85 },
+  });
+  render(App);
+  expect(await screen.findByText('85%')).toHaveAttribute('dir', 'ltr');
+  expect(screen.getByRole('banner')).toHaveTextContent('بطارية الهاتف: 85%');
 });
 it('keeps the ordinary recording shortcut non-destructive even when checked', async () => {
   const user = userEvent.setup();
