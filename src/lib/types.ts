@@ -35,12 +35,7 @@ export interface SessionState {
   connected: boolean;
   battery_percent: number | null;
   quiet:
-    | 'unavailable'
-    | 'permission'
-    | 'ready'
-    | 'waiting'
-    | 'active'
-    | 'limited';
+    'unavailable' | 'permission' | 'ready' | 'waiting' | 'active' | 'limited';
   observer_ready: boolean;
   foreground: boolean;
   video_mode: boolean;
