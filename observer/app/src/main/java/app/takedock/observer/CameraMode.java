@@ -3,6 +3,7 @@ package app.takedock.observer;
 import android.app.AlarmManager;
 import android.app.AutomaticZenRule;
 import android.app.NotificationManager;
+import android.app.NotificationManager.Policy;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -64,8 +65,14 @@ public final class CameraMode extends BroadcastReceiver implements QuietSession.
     }
 
     @Override public boolean active() {
-        return id != null && manager.getAutomaticZenRuleState(id) == Condition.STATE_TRUE
-            && manager.getCurrentInterruptionFilter() != NotificationManager.INTERRUPTION_FILTER_ALL;
+        if (id == null || manager.getAutomaticZenRuleState(id) != Condition.STATE_TRUE) return false;
+        int filter = manager.getCurrentInterruptionFilter();
+        if (filter == NotificationManager.INTERRUPTION_FILTER_ALL
+                || filter == NotificationManager.INTERRUPTION_FILTER_UNKNOWN) return false;
+        Policy effective = manager.getConsolidatedNotificationPolicy();
+        int hidden = Policy.SUPPRESSED_EFFECT_PEEK | Policy.SUPPRESSED_EFFECT_FULL_SCREEN_INTENT;
+        return (effective.priorityCategories & ~Policy.PRIORITY_CATEGORY_MEDIA) == 0
+            && (effective.suppressedVisualEffects & hidden) == hidden;
     }
 
     @Override public void release() {
