@@ -19,6 +19,7 @@ final class QuietController extends BroadcastReceiver {
     private final PowerManager power;
     private final Consumer<String> report;
     private final Runnable check = () -> refresh(false);
+    private final Runnable expire = () -> refresh(false);
     private String last;
     private boolean foreground;
     private boolean closed;
@@ -55,7 +56,13 @@ final class QuietController extends BroadcastReceiver {
         long now = SystemClock.elapsedRealtime();
         if (!power.isInteractive()) foreground = false;
         String status = session.update(foreground, reply, now);
-        if (reply && foreground) CameraMode.renew(now);
+        if (reply && foreground) {
+            CameraMode.renew(now);
+            handler.removeCallbacks(expire);
+            handler.postDelayed(expire, QuietSession.LEASE_MS);
+        } else if (!foreground) {
+            handler.removeCallbacks(expire);
+        }
         if (!status.equals(last)) {
             report.accept(status);
             last = status;
