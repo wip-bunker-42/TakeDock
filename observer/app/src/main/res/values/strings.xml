@@ -1,0 +1,5 @@
+<resources>
+    <string name="camera_mode">TakeDock · Open Camera</string>
+    <string name="mode_help">While TakeDock is connected and Open Camera is in front, this mode silences calls, notifications and alarms and hides pop-ups. Media can still play. Revoke access to opt out.</string>
+    <string name="mode_access">Do Not Disturb access</string>
+</resources>
