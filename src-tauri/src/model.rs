@@ -74,6 +74,18 @@ pub struct VerificationResult {
     pub message: String,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum QuietStatus {
+    #[default]
+    Unavailable,
+    Permission,
+    Ready,
+    Waiting,
+    Active,
+    Limited,
+}
+
 #[derive(Debug, Clone, Serialize, Default)]
 pub struct SessionState {
     pub discard: crate::discard::DiscardSnapshot,
@@ -82,6 +94,7 @@ pub struct SessionState {
     pub revision: u64,
     pub connected: bool,
     pub battery_percent: Option<u8>,
+    pub quiet: QuietStatus,
     pub observer_ready: bool,
     pub foreground: bool,
     pub video_mode: bool,

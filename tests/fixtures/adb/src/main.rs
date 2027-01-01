@@ -230,6 +230,20 @@ fn main() {
             fs::write(root.join(format!("stop-{session}")), b"").unwrap();
             println!("Broadcast completed: result=0");
         }
+        [
+            "shell",
+            "am",
+            "broadcast",
+            "-a",
+            "app.takedock.observer.RENEW",
+            "-p",
+            "app.takedock.observer",
+            "--es",
+            "session",
+            session,
+        ] => {
+            fs::write(root.join("renewed"), session).unwrap();
+        }
         ["shell", "am", "force-stop", "app.takedock.observer"] => {
             fs::write(root.join("force-stop"), b"").unwrap();
         }

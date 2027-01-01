@@ -575,6 +575,40 @@ fn inject_observer_event(root: &std::path::Path, value: &serde_json::Value) {
 }
 
 #[test]
+fn camera_mode_only_renews_the_current_observer_and_clears_on_exit() {
+    use serde_json::json;
+    use takedock_lib::model::QuietStatus;
+    let (directory, adb_path) = fixture();
+    let root = directory.path();
+    let engine = Engine::start(
+        Settings {
+            adb_path,
+            ..Default::default()
+        },
+        root.join("observer.apk"),
+        Arc::new(|_, _| {}),
+    )
+    .unwrap();
+    wait_until(|| engine.snapshot().predicted == RecordingState::Idle);
+    let inject = |event| inject_observer_event(root, &event);
+    inject(json!({"type":"quiet","status":"check","session":"old"}));
+    inject(json!({"type":"quiet","status":"permission"}));
+    wait_until(|| engine.snapshot().quiet == QuietStatus::Permission);
+    assert!(!root.join("renewed").exists());
+    inject(json!({"type":"quiet","status":"check"}));
+    let token = std::fs::read(root.join("observer-started")).unwrap();
+    wait_until(|| std::fs::read(root.join("renewed")).ok().as_ref() == Some(&token));
+    inject(json!({"type":"quiet","status":"active"}));
+    wait_until(|| engine.snapshot().quiet == QuietStatus::Active);
+    assert_eq!(engine.snapshot().predicted, RecordingState::Idle);
+    assert_eq!(engine.snapshot().command_sequence, 0);
+    std::fs::write(root.join("force-stop"), b"").unwrap();
+    wait_until(|| engine.snapshot().condition == "observer_closed");
+    assert_eq!(engine.snapshot().quiet, QuietStatus::Unavailable);
+    engine.shutdown();
+}
+
+#[test]
 fn battery_updates_are_session_scoped_and_independent_of_capture() {
     use serde_json::json;
     let (directory, adb_path) = fixture();

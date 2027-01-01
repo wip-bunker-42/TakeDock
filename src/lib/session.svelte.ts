@@ -518,6 +518,12 @@ export function createSession() {
     cancel: (id: string) => {
       void ipc.cancel(id).catch((error) => fail(String(error)));
     },
+    quietSettings: () => {
+      data.result = '';
+      void ipc
+        .quietSettings(data.session.generation)
+        .catch((error) => fail(String(error)));
+    },
     reconnect: () => {
       data.result = '';
       void ipc.reconnect().catch((error) => fail(String(error)));

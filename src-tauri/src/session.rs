@@ -203,12 +203,7 @@ impl Shared {
                 for process in &active.processes {
                     adb::kill(process);
                 }
-                let _ = active.lease.adb.output(
-                    &active.lease.serial,
-                    &["shell", "am", "force-stop", "app.takedock.observer"],
-                    1000,
-                    &stop,
-                );
+                // Force-stopping would cancel Android's orphan cleanup alarm.
             }
         }
     }
@@ -355,6 +350,28 @@ impl Shared {
                 shared.error("command_shell_closed", "");
             }
         });
+        // Never block camera observations or capture dispatch on a mode heartbeat.
+        let (renew, requests) = mpsc::sync_channel::<()>(1);
+        let session = token.clone();
+        thread::spawn(move || {
+            while requests.recv().is_ok() && !lease.cancelled.load(Ordering::Acquire) {
+                let _ = lease.output(
+                    &[
+                        "shell",
+                        "am",
+                        "broadcast",
+                        "-a",
+                        "app.takedock.observer.RENEW",
+                        "-p",
+                        "app.takedock.observer",
+                        "--es",
+                        "session",
+                        &session,
+                    ],
+                    2500,
+                );
+            }
+        });
         let shared = self.clone();
         thread::spawn(move || {
             for line in BufReader::new(observer_output).lines() {
@@ -382,6 +399,22 @@ impl Shared {
                                     "observer_protocol_invalid",
                                     "",
                                 ),
+                            }
+                        } else if value["type"] == "quiet" {
+                            if value["status"] == "check" {
+                                let _ = renew.try_send(());
+                                continue;
+                            }
+                            let status = serde_json::from_value(value["status"].clone())
+                                .unwrap_or(QuietStatus::Unavailable);
+                            let mut model = shared.model.lock().unwrap();
+                            if model.state.generation != generation {
+                                return;
+                            }
+                            if model.state.quiet != status {
+                                model.state.quiet = status;
+                                drop(model);
+                                shared.state();
                             }
                         } else if value["type"] == "battery" {
                             let percent = value["percent"]
@@ -416,6 +449,7 @@ impl Shared {
                 }
                 model.state.observer_ready = false;
                 model.state.battery_percent = None;
+                model.state.quiet = QuietStatus::Unavailable;
                 model.state.predicted = RecordingState::Unknown;
                 model.state.condition = "observer_closed".into();
                 model.invalidate_speech_readiness();
