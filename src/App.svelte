@@ -62,6 +62,12 @@
             {t(data.settings.language, 'batteryUnavailable')}
           {/if}
         </p>
+        <p>
+          {t(data.settings.language, 'quietMode')}: {t(
+            data.settings.language,
+            `quiet_${data.session.quiet}`,
+          )}
+        </p>
       {/if}
     </div>
   </div>
@@ -112,6 +118,17 @@
       onReconnect={app.reconnect}
       onError={app.fail}
     >
+      <h3>{t(data.settings.language, 'quietMode')}</h3>
+      <p class="hint">{t(data.settings.language, 'quietHelp')}</p>
+      {#if data.session.connected && data.session.observer_ready}
+        {#if data.session.foreground}
+          <p>{t(data.settings.language, 'quiet_leave_camera')}</p>
+        {:else}
+          <button type="button" onclick={app.quietSettings}>
+            {t(data.settings.language, 'quietSettings')}
+          </button>
+        {/if}
+      {/if}
       <WindowPanel
         name={data.windowName}
         language={data.settings.language}

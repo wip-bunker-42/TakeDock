@@ -138,3 +138,11 @@ See [acceptance and device limits](testing/current-take-discard.md).
 Settings: `%APPDATA%\app.takedock\settings.json`. There is no telemetry or automatic
 upload of video content. Finish recording/file work before choosing Install update;
 installation closes the app and cancels pending work.
+
+## Camera Do Not Disturb
+
+1. Connect one phone and leave Open Camera. In TakeDock Settings choose **Open Do Not Disturb access on phone**. Allow **TakeDock Observer** on Android. If the shortcut is unavailable, search phone settings for Do Not Disturb access under Special app access.
+2. Bring Open Camera to the front. Check for **Camera Do Not Disturb: Active** next to the battery before starting a take. This also works in photo mode, before and between takes and while paused.
+3. Leave Open Camera or exit the last TakeDock window to release this mode. Revoking access opts out. You can also turn off the mode on the phone. If the desktop connection breaks, the Observer expires the last confirmation after 15 seconds while awake. After an Observer crash Android may delay backup cleanup. Turn off the TakeDock mode manually if necessary.
+
+This separate Android mode requests silence for calls (including repeat callers), notifications and **alarms**. It hides notification pop-ups and full-screen intents. Media stays allowed. Calls are not rejected, and messages are not deleted. Dialer screens, emergency alerts and non-notification overlays may still appear. A disabled or modified Android mode can reduce protection. Existing modes stay under Android's control.

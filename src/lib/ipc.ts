@@ -45,6 +45,8 @@ export const ipc = {
     }),
   cancel: (id: string) => invoke<void>('cancel_file_job', { id }),
   save: (settings: Settings) => invoke<Settings>('save_settings', { settings }),
+  quietSettings: (generation: number) =>
+    invoke<void>('open_quiet_settings', { generation }),
   reconnect: () => invoke<void>('reconnect'),
   checkUpdate: () => invoke<UpdateInfo | null>('check_update'),
   installUpdate: (token: string) => invoke<void>('install_update', { token }),

@@ -34,6 +34,8 @@ export interface SessionState {
   revision: number;
   connected: boolean;
   battery_percent: number | null;
+  quiet:
+    'unavailable' | 'permission' | 'ready' | 'waiting' | 'active' | 'limited';
   observer_ready: boolean;
   foreground: boolean;
   video_mode: boolean;
@@ -149,6 +151,7 @@ export const initialSession: SessionState = {
   revision: 0,
   connected: false,
   battery_percent: null,
+  quiet: 'unavailable',
   observer_ready: false,
   foreground: false,
   video_mode: false,

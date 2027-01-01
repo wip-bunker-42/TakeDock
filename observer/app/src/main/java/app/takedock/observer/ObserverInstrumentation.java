@@ -22,7 +22,7 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import org.json.JSONObject;
 
-/** Passive, event-driven observation; never connects with zero UiAutomation flags. */
+/** Event-driven observation; never connects with zero UiAutomation flags. */
 public final class ObserverInstrumentation extends Instrumentation {
     private static final String CAMERA = "net.sourceforge.opencamera";
     private final CountDownLatch stopped = new CountDownLatch(1);
@@ -36,6 +36,9 @@ public final class ObserverInstrumentation extends Instrumentation {
     private CameraStateReader.Snapshot previous;
     private BroadcastReceiver stopReceiver;
     private BroadcastReceiver batteryReceiver;
+    private QuietController quiet;
+    private final Runnable snapshot = this::readAndEmit;
+    private boolean retryingRoot;
 
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
@@ -60,11 +63,21 @@ public final class ObserverInstrumentation extends Instrumentation {
             reader = new Handler(readerThread.getLooper());
             stopReceiver = new BroadcastReceiver() {
                 @Override public void onReceive(Context receiverContext, Intent intent) {
-                    if (session.equals(intent.getStringExtra("session"))) stopped.countDown();
+                    if (!session.equals(intent.getStringExtra("session"))) return;
+                    if (QuietController.RENEW.equals(intent.getAction())) {
+                        if (quiet != null) quiet.renew();
+                    } else {
+                        stopped.countDown();
+                    }
                 }
             };
-            context.registerReceiver(stopReceiver, new IntentFilter("app.takedock.observer.STOP"), "android.permission.DUMP", null, Context.RECEIVER_EXPORTED);
-            Runnable snapshot = this::readAndEmit;
+            IntentFilter controls = new IntentFilter("app.takedock.observer.STOP");
+            controls.addAction(QuietController.RENEW);
+            context.registerReceiver(stopReceiver, controls, "android.permission.DUMP", null, Context.RECEIVER_EXPORTED);
+            runOnMainSync(() -> {
+                try { quiet = new QuietController(context, this::reportQuiet); }
+                catch (RuntimeException unavailable) { reportQuiet("unavailable"); }
+            });
             automation.setOnAccessibilityEventListener(event -> {
                 if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && !CAMERA.contentEquals(event.getPackageName() == null ? "" : event.getPackageName())) return;
                 eventTime = event.getEventTime();
@@ -80,6 +93,7 @@ public final class ObserverInstrumentation extends Instrumentation {
             try { emit(new JSONObject().put("type", "error").put("message", error.getClass().getSimpleName() + ": " + error.getMessage())); }
             catch (Exception ignored) { /* No unsafe connection fallback. */ }
         } finally {
+            if (quiet != null) runOnMainSync(() -> quiet.close(getTargetContext()));
             if (batteryReceiver != null) getTargetContext().unregisterReceiver(batteryReceiver);
             if (automation != null) automation.setOnAccessibilityEventListener(null);
             if (readerThread != null) {
@@ -90,6 +104,11 @@ public final class ObserverInstrumentation extends Instrumentation {
             // Instrumentation.finish() releases its owned UiAutomation connection.
             finish(0, new Bundle());
         }
+    }
+
+    private void reportQuiet(String status) {
+        try { emit(new JSONObject().put("type", "quiet").put("status", status)); }
+        catch (Exception ignored) { /* No desktop response means automatic expiry. */ }
     }
 
     private void watchBattery(Context context) {
@@ -127,6 +146,14 @@ public final class ObserverInstrumentation extends Instrumentation {
         try {
             AccessibilityNodeInfo root = automation.getRootInActiveWindow();
             String packageName = root == null || root.getPackageName() == null ? "" : root.getPackageName().toString();
+            // Window transitions can briefly report no active root. Recheck once.
+            if (packageName.isEmpty() && !retryingRoot) {
+                retryingRoot = true;
+                reader.postDelayed(snapshot, 180);
+            } else {
+                retryingRoot = false;
+                if (quiet != null) quiet.camera(CAMERA.equals(packageName));
+            }
             List<CameraStateReader.Node> nodes = new ArrayList<>();
             if (CAMERA.equals(packageName)) {
                 ArrayDeque<AccessibilityNodeInfo> queue = new ArrayDeque<>();
@@ -149,6 +176,7 @@ public final class ObserverInstrumentation extends Instrumentation {
             emit(new JSONObject().put("type", "state").put("seq", ++sequence).put("event_time", eventTime)
                 .put("foreground", state.foreground()).put("video_mode", state.videoMode()).put("state", state.state().name().toLowerCase(java.util.Locale.ROOT)));
         } catch (Exception error) {
+            if (quiet != null) quiet.camera(false);
             try { emit(new JSONObject().put("type", "error").put("message", "State observation failed: " + error.getClass().getSimpleName())); }
             catch (Exception ignored) { /* Transport already unavailable. */ }
         }

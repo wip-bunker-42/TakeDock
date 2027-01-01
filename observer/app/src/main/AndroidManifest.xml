@@ -1,8 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <queries><package android:name="net.sourceforge.opencamera" /></queries>
-    <application android:label="TakeDock Observer" android:allowBackup="false" android:supportsRtl="true" />
-    <instrumentation android:name=".ObserverInstrumentation"
-        android:targetPackage="app.takedock.observer"
+    <application android:label="TakeDock Observer" android:allowBackup="false" android:supportsRtl="true">
+        <activity android:name="app.takedock.observer.ModeActivity" android:exported="true"
+            android:theme="@android:style/Theme.Material.Dialog.NoActionBar">
+            <intent-filter>
+                <action android:name="android.app.action.AUTOMATIC_ZEN_RULE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="android.service.zen.automatic.ruleType" android:resource="@string/camera_mode" />
+            <meta-data android:name="android.service.zen.automatic.ruleInstanceLimit" android:value="1" />
+        </activity>
+        <receiver android:name="app.takedock.observer.CameraMode" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
+        </receiver>
+    </application>
+    <instrumentation android:name="app.takedock.observer.ObserverInstrumentation"
+        android:targetPackage="${applicationId}"
         android:label="TakeDock Observer" android:functionalTest="false" />
 </manifest>

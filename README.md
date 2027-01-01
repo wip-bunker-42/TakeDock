@@ -8,6 +8,7 @@ with Tauri 2, Svelte 5 and Rust, with a small Android Observer. MIT licensed.
 
 ## Features
 
+- [Camera Do Not Disturb](docs/setup.md#camera-do-not-disturb) can silence calls, notifications and alarms and hide pop-ups while Open Camera is in front and TakeDock is connected. Grant access once from Settings.
 - See the connected phone's battery percentage next to its connection status
   in every window. It updates automatically and shows “Unavailable” if the
   Android Observer cannot report a level.

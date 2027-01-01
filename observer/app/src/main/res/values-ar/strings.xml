@@ -1,0 +1,5 @@
+<resources>
+    <string name="camera_mode">TakeDock · Open Camera</string>
+    <string name="mode_help">عند اتصال TakeDock وظهور Open Camera في الواجهة، يكتم هذا الوضع المكالمات والإشعارات والمنبّهات ويخفي النوافذ المنبثقة. يستمر تشغيل الوسائط. لإيقاف الميزة، ألغِ الإذن.</string>
+    <string name="mode_access">إذن عدم الإزعاج</string>
+</resources>

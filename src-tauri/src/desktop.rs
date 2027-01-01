@@ -138,6 +138,38 @@ fn discard_take(
     state.engine()?.request_discard(take, generation)
 }
 #[tauri::command]
+async fn open_quiet_settings(
+    generation: u64,
+    state: State<'_, Arc<Runtime>>,
+) -> Result<(), String> {
+    let engine = state.engine()?;
+    let lease = engine.lease_for(generation)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let snapshot = engine.snapshot();
+        if snapshot.generation != generation || snapshot.foreground || !snapshot.observer_ready {
+            return Err("quiet_leave_camera".into());
+        }
+        let output = lease
+            .output(
+                &[
+                    "shell",
+                    "am",
+                    "start",
+                    "-a",
+                    "android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS",
+                ],
+                5000,
+            )
+            .map_err(|_| "quiet_settings_failed".to_string())?;
+        if String::from_utf8_lossy(&output).contains("Error:") {
+            return Err("quiet_settings_failed".into());
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+#[tauri::command]
 async fn list_videos(
     generation: u64,
     state: State<'_, Arc<Runtime>>,
@@ -340,6 +372,7 @@ pub fn run() {
             file_results,
             acknowledge_file_result,
             recording_action,
+            open_quiet_settings,
             discard_take,
             list_videos,
             start_file_job,

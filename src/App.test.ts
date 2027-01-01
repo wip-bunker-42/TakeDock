@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     Promise.resolve(vi.fn()),
   ),
   recording: vi.fn(),
+  quietSettings: vi.fn(),
   discard: vi.fn(),
   sound: vi.fn(),
   videos: vi.fn(),
@@ -58,6 +59,37 @@ beforeEach(() => {
     take,
     operation_id: 'op-1',
   });
+});
+it('shows camera protection without changing focus or opening settings over the camera', async () => {
+  const user = userEvent.setup();
+  const { session } = await mocks.bootstrap();
+  mocks.quietSettings.mockResolvedValue(undefined);
+  render(App);
+  const stop = await screen.findByRole('button', { name: 'Stop' });
+  stop.focus();
+  const update = mocks.listen.mock.calls.find(
+    ([event]) => event === 'session-state',
+  )![1];
+  update({ ...session, revision: 2, quiet: 'active' });
+  await tick();
+  expect(screen.getByRole('banner')).toHaveTextContent(
+    'Camera Do Not Disturb: Active',
+  );
+  expect(stop).toHaveFocus();
+  expect(mocks.sound).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Settings' }));
+  const name = 'Open Do Not Disturb access on phone';
+  expect(screen.queryByRole('button', { name })).toBeNull();
+  update({
+    ...session,
+    revision: 3,
+    quiet: 'permission',
+    foreground: false,
+    predicted: 'unknown',
+    observed: 'unknown',
+  });
+  await user.click(await screen.findByRole('button', { name }));
+  expect(mocks.quietSettings).toHaveBeenCalledWith(7);
 });
 it('updates phone battery quietly and clears it across connections', async () => {
   const { session } = await mocks.bootstrap();

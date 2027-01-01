@@ -19,7 +19,7 @@ Build/check with Java 17, SDK 37.0, and the checksum-pinned Gradle wrapper:
 
 Protocol lines are instrumentation status entries beginning
 `INSTRUMENTATION_STATUS: takedock=` followed by single-line JSON. Version 1
-contains a session token and `ready`, `state`, `battery`, or `error` type. State includes
+contains a session token and `ready`, `state`, `battery`, `quiet`, or `error` type. State includes
 sequence, Android uptime event timestamp, foreground/video-mode eligibility,
 and `unknown`, `idle`, `recording`, or `paused`.
 
@@ -33,8 +33,19 @@ and confirm that neither window retains a reading.
 The session is stopped through a package-scoped STOP broadcast with its token;
 the receiver requires Android's DUMP permission, held by the ADB shell.
 The runner unregisters callbacks/receiver and ends instrumentation so Android
-releases its connection. The desktop also force-stops only this Observer
-package if graceful shutdown does not complete.
+releases its connection. Avoid force-stop because Android cancels the backup
+cleanup alarm. If an active window root is briefly unavailable, the reader
+rechecks once after 180 ms.
+
+A quiet status of `check` requests a desktop acknowledgement via a package-
+scoped RENEW broadcast using the same session and DUMP protection as STOP.
+The Observer asks every five seconds in the foreground with access, without
+polling the camera. Only a live reply can enable the camera rule. A 15-second
+lease, an inexact orphan alarm, boot cleanup and recovery on connection cover
+different interruption paths. Neither status nor renewal is a capture event.
+Verify initial denial, grant, foreground before recording, pause, return home,
+desktop shutdown, lost replies and manual snooze. Check the effective policy
+and that unrelated modes remain intact. Never call a real contact for a test.
 
 Acceptance evidence must include actual start/pause/resume/stop events,
 foreground loss, unchanged enabled accessibility services, the screen reader
